@@ -50,7 +50,9 @@ Dashboard/
 
 ## 📷 Dashboard
 
-(Add your dashboard screenshot here)
+(# Dashboard Preview
+
+![Blinkit Dashboard](Dashboard/dashboard.png))
 
 ---
 
