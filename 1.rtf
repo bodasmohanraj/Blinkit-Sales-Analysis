@@ -1,0 +1,201 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2870
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 -- ============================================================\
+-- Project Name : Blinkit Sales Analysis\
+-- File         : 01_basic_queries.sql\
+-- Database     : PostgreSQL\
+-- Author       : Mohan Raj\
+-- Description  : Basic SQL Queries for Sales Analysis\
+-- ============================================================\
+\
+-- ============================================================\
+-- Query 1: Total Orders\
+-- Business Question:\
+-- How many orders are present in the dataset?\
+-- ============================================================\
+\
+SELECT COUNT(*) AS total_orders\
+FROM sales;\
+\
+\
+-- ============================================================\
+-- Query 2: Total Revenue\
+-- Business Question:\
+-- What is the total revenue generated?\
+-- ============================================================\
+\
+SELECT ROUND(SUM(order_total)::numeric,2) AS total_revenue\
+FROM sales;\
+\
+\
+-- ============================================================\
+-- Query 3: Average Order Value\
+-- Business Question:\
+-- What is the average value of each order?\
+-- ============================================================\
+\
+SELECT ROUND(AVG(order_total)::numeric,2) AS average_order_value\
+FROM sales;\
+\
+\
+-- ============================================================\
+-- Query 4: Total Customers\
+-- Business Question:\
+-- How many unique customers placed orders?\
+-- ============================================================\
+\
+SELECT COUNT(DISTINCT customer_id_x) AS total_customers\
+FROM sales;\
+\
+\
+-- ============================================================\
+-- Query 5: Revenue by Category\
+-- Business Question:\
+-- Which product categories generate the highest revenue?\
+-- ============================================================\
+\
+SELECT\
+    category,\
+    ROUND(SUM(order_total)::numeric,2) AS revenue\
+FROM sales\
+GROUP BY category\
+ORDER BY revenue DESC;\
+\
+\
+-- ============================================================\
+-- Query 6: Top 10 Selling Products\
+-- Business Question:\
+-- Which products sold the highest quantity?\
+-- ============================================================\
+\
+SELECT\
+    product_name,\
+    SUM(quantity) AS total_quantity\
+FROM sales\
+GROUP BY product_name\
+ORDER BY total_quantity DESC\
+LIMIT 10;\
+\
+\
+-- ============================================================\
+-- Query 7: Top 10 Brands by Revenue\
+-- Business Question:\
+-- Which brands generate the highest revenue?\
+-- ============================================================\
+\
+SELECT\
+    brand,\
+    ROUND(SUM(order_total)::numeric,2) AS revenue\
+FROM sales\
+GROUP BY brand\
+ORDER BY revenue DESC\
+LIMIT 10;\
+\
+\
+-- ============================================================\
+-- Query 8: Orders by Payment Method\
+-- Business Question:\
+-- Which payment methods are most frequently used?\
+-- ============================================================\
+\
+SELECT\
+    payment_method,\
+    COUNT(*) AS total_orders\
+FROM sales\
+GROUP BY payment_method\
+ORDER BY total_orders DESC;\
+\
+\
+-- ============================================================\
+-- Query 9: Customer Segment Analysis\
+-- Business Question:\
+-- Which customer segment places the most orders?\
+-- ============================================================\
+\
+SELECT\
+    customer_segment,\
+    COUNT(*) AS total_orders\
+FROM sales\
+GROUP BY customer_segment\
+ORDER BY total_orders DESC;\
+\
+\
+-- ============================================================\
+-- Query 10: Delivery Status Analysis\
+-- Business Question:\
+-- How many orders were delivered, delayed, or cancelled?\
+-- ============================================================\
+\
+SELECT\
+    delivery_status_y,\
+    COUNT(*) AS total_orders\
+FROM sales\
+GROUP BY delivery_status_y\
+ORDER BY total_orders DESC;\
+\
+\
+-- ============================================================\
+-- Query 11: Average Customer Rating\
+-- Business Question:\
+-- What is the average customer rating?\
+-- ============================================================\
+\
+SELECT\
+    ROUND(AVG(rating)::numeric,2) AS average_rating\
+FROM sales;\
+\
+\
+-- ============================================================\
+-- Query 12: Total Quantity Sold\
+-- Business Question:\
+-- How many products have been sold?\
+-- ============================================================\
+\
+SELECT\
+    SUM(quantity) AS total_quantity_sold\
+FROM sales;\
+\
+\
+-- ============================================================\
+-- Query 13: Average Delivery Time\
+-- Business Question:\
+-- What is the average delivery time?\
+-- ============================================================\
+\
+SELECT\
+    ROUND(AVG(delivery_time_minutes)::numeric,2) AS average_delivery_time\
+FROM sales;\
+\
+\
+-- ============================================================\
+-- Query 14: Top 10 Customers by Spending\
+-- Business Question:\
+-- Which customers spent the most?\
+-- ============================================================\
+\
+SELECT\
+    customer_name,\
+    ROUND(SUM(order_total)::numeric,2) AS total_spent\
+FROM sales\
+GROUP BY customer_name\
+ORDER BY total_spent DESC\
+LIMIT 10;\
+\
+\
+-- ============================================================\
+-- Query 15: Monthly Revenue Trend\
+-- Business Question:\
+-- How has revenue changed month by month?\
+-- ============================================================\
+\
+SELECT\
+    DATE_TRUNC('month', order_date::timestamp) AS order_month,\
+    ROUND(SUM(order_total)::numeric,2) AS revenue\
+FROM sales\
+GROUP BY DATE_TRUNC('month', order_date::timestamp)\
+ORDER BY order_month;}

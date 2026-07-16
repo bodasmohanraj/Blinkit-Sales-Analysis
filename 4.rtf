@@ -1,0 +1,337 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2870
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 -- ============================================================\
+-- Project Name : Blinkit Sales Analysis\
+-- File         : 04_business_case_queries.sql\
+-- Database     : PostgreSQL\
+-- Author       : Mohan Raj\
+-- Description  : Business Case Study Queries\
+-- ============================================================\
+\
+-- ============================================================\
+-- Query 1: Weekend vs Weekday Revenue\
+-- ============================================================\
+\
+SELECT\
+\
+CASE\
+    WHEN EXTRACT(DOW FROM order_date::timestamp) IN (0,6)\
+    THEN 'Weekend'\
+    ELSE 'Weekday'\
+END AS day_type,\
+\
+COUNT(*) total_orders,\
+\
+ROUND(SUM(order_total)::numeric,2) revenue\
+\
+FROM sales\
+\
+GROUP BY day_type;\
+\
+\
+-- ============================================================\
+-- Query 2: Top 10 Customers by Lifetime Value\
+-- ============================================================\
+\
+SELECT\
+\
+customer_name,\
+\
+COUNT(order_id) total_orders,\
+\
+ROUND(SUM(order_total)::numeric,2) lifetime_value\
+\
+FROM sales\
+\
+GROUP BY customer_name\
+\
+ORDER BY lifetime_value DESC\
+\
+LIMIT 10;\
+\
+\
+-- ============================================================\
+-- Query 3: Repeat Customers\
+-- ============================================================\
+\
+SELECT\
+\
+customer_name,\
+\
+COUNT(DISTINCT order_id) total_orders\
+\
+FROM sales\
+\
+GROUP BY customer_name\
+\
+HAVING COUNT(DISTINCT order_id) > 1\
+\
+ORDER BY total_orders DESC;\
+\
+\
+-- ============================================================\
+-- Query 4: Highest Revenue Category\
+-- ============================================================\
+\
+SELECT\
+\
+category,\
+\
+ROUND(SUM(order_total)::numeric,2) revenue\
+\
+FROM sales\
+\
+GROUP BY category\
+\
+ORDER BY revenue DESC\
+\
+LIMIT 5;\
+\
+\
+-- ============================================================\
+-- Query 5: Highest Rated Category\
+-- ============================================================\
+\
+SELECT\
+\
+category,\
+\
+ROUND(AVG(rating)::numeric,2) avg_rating\
+\
+FROM sales\
+\
+GROUP BY category\
+\
+ORDER BY avg_rating DESC;\
+\
+\
+-- ============================================================\
+-- Query 6: Delivery Partner Performance\
+-- ============================================================\
+\
+SELECT\
+\
+delivery_partner_id_y,\
+\
+COUNT(order_id) deliveries,\
+\
+ROUND(AVG(delivery_time_minutes)::numeric,2) avg_delivery_time\
+\
+FROM sales\
+\
+GROUP BY delivery_partner_id_y\
+\
+ORDER BY deliveries DESC;\
+\
+\
+-- ============================================================\
+-- Query 7: Slowest Delivery Partners\
+-- ============================================================\
+\
+SELECT\
+\
+delivery_partner_id_y,\
+\
+ROUND(AVG(delivery_time_minutes)::numeric,2) avg_delivery_time\
+\
+FROM sales\
+\
+GROUP BY delivery_partner_id_y\
+\
+ORDER BY avg_delivery_time DESC\
+\
+LIMIT 10;\
+\
+\
+-- ============================================================\
+-- Query 8: Fastest Delivery Partners\
+-- ============================================================\
+\
+SELECT\
+\
+delivery_partner_id_y,\
+\
+ROUND(AVG(delivery_time_minutes)::numeric,2) avg_delivery_time\
+\
+FROM sales\
+\
+GROUP BY delivery_partner_id_y\
+\
+ORDER BY avg_delivery_time ASC\
+\
+LIMIT 10;\
+\
+\
+-- ============================================================\
+-- Query 9: Monthly Revenue Trend\
+-- ============================================================\
+\
+SELECT\
+\
+DATE_TRUNC('month',order_date::timestamp) AS order_month,\
+\
+ROUND(SUM(order_total)::numeric,2) revenue\
+\
+FROM sales\
+\
+GROUP BY DATE_TRUNC('month',order_date::timestamp)\
+\
+ORDER BY order_month;\
+\
+\
+-- ============================================================\
+-- Query 10: Monthly Growth Percentage\
+-- ============================================================\
+\
+WITH monthly_sales AS\
+(\
+SELECT\
+\
+DATE_TRUNC('month',order_date::timestamp) AS order_month,\
+\
+SUM(order_total) revenue\
+\
+FROM sales\
+\
+GROUP BY DATE_TRUNC('month',order_date::timestamp)\
+)\
+\
+SELECT\
+\
+order_month,\
+\
+ROUND(revenue::numeric,2) revenue,\
+\
+ROUND(\
+\
+(\
+(revenue-LAG(revenue) OVER(ORDER BY order_month))\
+/\
+NULLIF(LAG(revenue) OVER(ORDER BY order_month),0)\
+*100\
+\
+)::numeric\
+\
+,2)\
+\
+AS growth_percentage\
+\
+FROM monthly_sales;\
+\
+\
+-- ============================================================\
+-- Query 11: High Revenue Low Quantity Products\
+-- ============================================================\
+\
+SELECT\
+\
+product_name,\
+\
+SUM(quantity) total_quantity,\
+\
+ROUND(SUM(order_total)::numeric,2) revenue\
+\
+FROM sales\
+\
+GROUP BY product_name\
+\
+ORDER BY revenue DESC,total_quantity ASC\
+\
+LIMIT 10;\
+\
+\
+-- ============================================================\
+-- Query 12: Top Customer in Each Segment\
+-- ============================================================\
+\
+WITH customer_rank AS\
+(\
+SELECT\
+\
+customer_segment,\
+\
+customer_name,\
+\
+SUM(order_total) revenue,\
+\
+RANK() OVER\
+(\
+PARTITION BY customer_segment\
+ORDER BY SUM(order_total) DESC\
+)\
+ranking\
+\
+FROM sales\
+\
+GROUP BY customer_segment,customer_name\
+)\
+\
+SELECT *\
+\
+FROM customer_rank\
+\
+WHERE ranking=1;\
+\
+\
+-- ============================================================\
+-- Query 13: Revenue by Payment Method\
+-- ============================================================\
+\
+SELECT\
+\
+payment_method,\
+\
+ROUND(SUM(order_total)::numeric,2) revenue,\
+\
+COUNT(order_id) total_orders\
+\
+FROM sales\
+\
+GROUP BY payment_method\
+\
+ORDER BY revenue DESC;\
+\
+\
+-- ============================================================\
+-- Query 14: Top 10 Brands\
+-- ============================================================\
+\
+SELECT\
+\
+brand,\
+\
+ROUND(SUM(order_total)::numeric,2) revenue\
+\
+FROM sales\
+\
+GROUP BY brand\
+\
+ORDER BY revenue DESC\
+\
+LIMIT 10;\
+\
+\
+-- ============================================================\
+-- Query 15: Executive Dashboard KPI\
+-- ============================================================\
+\
+SELECT\
+\
+COUNT(DISTINCT order_id) total_orders,\
+\
+COUNT(DISTINCT customer_id_x) total_customers,\
+\
+ROUND(SUM(order_total)::numeric,2) total_revenue,\
+\
+ROUND(AVG(order_total)::numeric,2) average_order_value,\
+\
+ROUND(AVG(rating)::numeric,2) average_rating,\
+\
+ROUND(AVG(delivery_time_minutes)::numeric,2) average_delivery_time\
+\
+FROM sales;}

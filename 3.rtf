@@ -1,0 +1,351 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2870
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 -- ============================================================\
+-- Project Name : Blinkit Sales Analysis\
+-- File         : 03_advanced_queries.sql\
+-- Database     : PostgreSQL\
+-- Author       : Mohan Raj\
+-- Description  : Advanced SQL Queries\
+-- ============================================================\
+\
+-- ============================================================\
+-- Query 1: Top 10 Customers by Revenue (RANK)\
+-- ============================================================\
+\
+SELECT\
+    customer_name,\
+    ROUND(SUM(order_total)::numeric,2) AS revenue,\
+    RANK() OVER (\
+        ORDER BY SUM(order_total) DESC\
+    ) AS customer_rank\
+FROM sales\
+GROUP BY customer_name\
+ORDER BY customer_rank\
+LIMIT 10;\
+\
+\
+-- ============================================================\
+-- Query 2: Top Product in Each Category (ROW_NUMBER)\
+-- ============================================================\
+\
+WITH product_sales AS\
+(\
+    SELECT\
+        category,\
+        product_name,\
+        SUM(quantity) AS total_quantity,\
+\
+        ROW_NUMBER() OVER\
+        (\
+            PARTITION BY category\
+            ORDER BY SUM(quantity) DESC\
+        ) AS row_num\
+\
+    FROM sales\
+\
+    GROUP BY category,product_name\
+)\
+\
+SELECT *\
+FROM product_sales\
+WHERE row_num=1;\
+\
+\
+-- ============================================================\
+-- Query 3: Running Revenue\
+-- ============================================================\
+\
+SELECT\
+\
+order_date::timestamp,\
+\
+order_total,\
+\
+SUM(order_total)\
+OVER\
+(\
+ORDER BY order_date::timestamp\
+) AS running_revenue\
+\
+FROM sales;\
+\
+\
+-- ============================================================\
+-- Query 4: Previous Order Amount (LAG)\
+-- ============================================================\
+\
+SELECT\
+\
+order_id,\
+\
+customer_name,\
+\
+order_total,\
+\
+LAG(order_total)\
+OVER\
+(\
+ORDER BY order_date::timestamp\
+) previous_order\
+\
+FROM sales;\
+\
+\
+-- ============================================================\
+-- Query 5: Next Order Amount (LEAD)\
+-- ============================================================\
+\
+SELECT\
+\
+order_id,\
+\
+customer_name,\
+\
+order_total,\
+\
+LEAD(order_total)\
+OVER\
+(\
+ORDER BY order_date::timestamp\
+) next_order\
+\
+FROM sales;\
+\
+\
+-- ============================================================\
+-- Query 6: Monthly Revenue Ranking\
+-- ============================================================\
+\
+WITH monthly_sales AS\
+(\
+SELECT\
+\
+DATE_TRUNC('month',order_date::timestamp) AS order_month,\
+\
+SUM(order_total) revenue\
+\
+FROM sales\
+\
+GROUP BY DATE_TRUNC('month',order_date::timestamp)\
+)\
+\
+SELECT\
+\
+order_month,\
+\
+ROUND(revenue::numeric,2) revenue,\
+\
+RANK()\
+OVER\
+(\
+ORDER BY revenue DESC\
+) revenue_rank\
+\
+FROM monthly_sales;\
+\
+\
+-- ============================================================\
+-- Query 7: Revenue Contribution Percentage\
+-- ============================================================\
+\
+SELECT\
+\
+category,\
+\
+ROUND(SUM(order_total)::numeric,2) revenue,\
+\
+ROUND\
+(\
+(\
+SUM(order_total)\
+/\
+SUM(SUM(order_total)) OVER()\
+*100\
+)::numeric,\
+2\
+)\
+AS contribution_percentage\
+\
+FROM sales\
+\
+GROUP BY category\
+\
+ORDER BY contribution_percentage DESC;\
+\
+\
+-- ============================================================\
+-- Query 8: Customer Lifetime Value\
+-- ============================================================\
+\
+SELECT\
+\
+customer_name,\
+\
+COUNT(order_id) total_orders,\
+\
+ROUND(SUM(order_total)::numeric,2) lifetime_value\
+\
+FROM sales\
+\
+GROUP BY customer_name\
+\
+ORDER BY lifetime_value DESC;\
+\
+\
+-- ============================================================\
+-- Query 9: Dense Rank of Products\
+-- ============================================================\
+\
+SELECT\
+\
+product_name,\
+\
+SUM(quantity) total_quantity,\
+\
+DENSE_RANK()\
+OVER\
+(\
+ORDER BY SUM(quantity) DESC\
+)\
+AS product_rank\
+\
+FROM sales\
+\
+GROUP BY product_name;\
+\
+\
+-- ============================================================\
+-- Query 10: Average Revenue per Category\
+-- ============================================================\
+\
+SELECT\
+\
+category,\
+\
+ROUND(AVG(order_total)::numeric,2) average_revenue\
+\
+FROM sales\
+\
+GROUP BY category\
+\
+ORDER BY average_revenue DESC;\
+\
+\
+-- ============================================================\
+-- Query 11: Monthly Order Count\
+-- ============================================================\
+\
+SELECT\
+\
+DATE_TRUNC('month',order_date::timestamp) AS order_month,\
+\
+COUNT(order_id) total_orders\
+\
+FROM sales\
+\
+GROUP BY DATE_TRUNC('month',order_date::timestamp)\
+\
+ORDER BY order_month;\
+\
+\
+-- ============================================================\
+-- Query 12: Rolling Average Revenue\
+-- ============================================================\
+\
+WITH monthly_sales AS\
+(\
+SELECT\
+\
+DATE_TRUNC('month',order_date::timestamp) AS order_month,\
+\
+SUM(order_total) revenue\
+\
+FROM sales\
+\
+GROUP BY DATE_TRUNC('month',order_date::timestamp)\
+)\
+\
+SELECT\
+\
+order_month,\
+\
+ROUND(revenue::numeric,2),\
+\
+ROUND\
+(\
+AVG(revenue)\
+OVER\
+(\
+ORDER BY order_month\
+ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\
+)::numeric,\
+2\
+)\
+AS rolling_average\
+\
+FROM monthly_sales;\
+\
+\
+-- ============================================================\
+-- Query 13: Top 5 Revenue Months\
+-- ============================================================\
+\
+SELECT\
+\
+DATE_TRUNC('month',order_date::timestamp) order_month,\
+\
+ROUND(SUM(order_total)::numeric,2) revenue\
+\
+FROM sales\
+\
+GROUP BY DATE_TRUNC('month',order_date::timestamp)\
+\
+ORDER BY revenue DESC\
+\
+LIMIT 5;\
+\
+\
+-- ============================================================\
+-- Query 14: Orders per Customer Segment\
+-- ============================================================\
+\
+SELECT\
+\
+customer_segment,\
+\
+COUNT(order_id) total_orders,\
+\
+RANK()\
+OVER\
+(\
+ORDER BY COUNT(order_id) DESC\
+)\
+segment_rank\
+\
+FROM sales\
+\
+GROUP BY customer_segment;\
+\
+\
+-- ============================================================\
+-- Query 15: Highest Revenue Brand\
+-- ============================================================\
+\
+SELECT\
+\
+brand,\
+\
+ROUND(SUM(order_total)::numeric,2) revenue\
+\
+FROM sales\
+\
+GROUP BY brand\
+\
+ORDER BY revenue DESC\
+\
+LIMIT 10;}
